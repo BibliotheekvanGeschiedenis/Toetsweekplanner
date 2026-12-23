@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toetsweekplanner</title>
+<meta name="claude:search" content="Een rustige planningsapp voor de toetsweek in lichtblauw en grijs. Leerlingen klikken in een weekrooster van blokken van 20 minuten aan wanneer ze school hebben (grijs), vrije tijd hebben (lichtblauw) of kunnen werken (wit), vullen per vak de toetsstof en hun tijdsinschatting in en krijgen een afwisselende planning die ze als liggende PDF kunnen downloaden en met een anonieme bewaarcode op een ander apparaat kunnen voortzetten. Lijkt op een studieplanner of huiswerkrooster.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f5f0,#161d22);--card:light-dark(#ffffff,#1f282e);--ink:light-dark(#22303a,#e4eaee);--soft:light-dark(#5d6b74,#9fb0ba);
+--line:light-dark(#e1ddd4,#334049);--acc:light-dark(#2f6f96,#9fd0ee);--blue:#a6d3ef;--accbg:light-dark(#e6f3fb,#21384a);
+--school:light-dark(#c3c8cc,#5d666c);--bezet:#a6d3ef;--vrij:#ffffff;--warn:light-dark(#9a5b3b,#e2a587);--warnbg:light-dark(#f6ebe3,#3a2c25);
+--ne:light-dark(#ead7b7,#6b5a35);--mvt:light-dark(#f4e7a1,#6a5f2c);--kl:light-dark(#dcd3e8,#544868);--zk:light-dark(#f0d4cc,#6a4339);--beta:light-dark(#efc9a6,#6b4a30);--kunst:light-dark(#ecd8e4,#5e4153)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--blue);color:#1d3444;padding-block:22px 0}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.05;margin:0 0 6px}
+header p{margin:0 0 16px;max-width:62ch;opacity:.92}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;border:0;background:transparent;color:inherit;font:inherit;padding:12px 16px;border-radius:12px 12px 0 0;cursor:pointer;min-height:44px;opacity:.85}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
+main{padding-block:28px 60px}
+section[hidden]{display:none}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 8px}
+h3{font-size:19px;margin:28px 0 10px}
+.lead{color:var(--soft);max-width:70ch;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+label.f{display:grid;gap:6px;margin-bottom:14px;max-width:560px}
+input[type=number],input[type=date]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;width:100%;max-width:220px}
+button{font:inherit}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#1d3444;font-weight:700}
+.btn.big{font-size:18px;padding:12px 22px}
+.btn[aria-pressed=true],.chip[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.yn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.yn span{flex:1 1 260px}
+.yn .btn{min-width:70px}
+.next{margin-top:26px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.note{background:var(--accbg);border-radius:12px;padding:14px 16px;margin:16px 0;max-width:780px}
+.warn{background:var(--warnbg);color:var(--ink);border-left:4px solid var(--warn);border-radius:10px;padding:14px 16px;margin:16px 0}
+.warn b{color:var(--warn)}
+.let{font-weight:700;color:var(--warn)}
+/* rooster */
+.brushes{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.brushes .btn{display:flex;align-items:center;gap:8px}
+.sw{width:18px;height:18px;border-radius:4px;border:1px solid #9aa4aa;display:inline-block}
+.sw.s3,.grid .s3{background:radial-gradient(circle,#6f9fc0 1.2px,transparent 1.7px) 0 0/7px 7px,#fff}
+.grid .nt{color:#c0392b;font-weight:700;white-space:normal;overflow:visible;line-height:1.2;position:relative;z-index:1}
+:root[data-theme=dark] .grid .nt{color:#ffb3a7}
+.sw.s1{background:var(--vrij)}.sw.s0{background:var(--bezet)}.sw.s2{background:var(--school)}
+.gridwrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 4px}
+.grid{display:grid;user-select:none;-webkit-user-select:none}
+.grid .h{font-weight:700;text-align:center;font-size:14px;padding:4px 2px 6px;line-height:1.2}
+.grid .h small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.grid .t{font-size:13px;color:var(--soft);text-align:right;padding-right:6px;line-height:1;transform:translateY(-6px);touch-action:auto}
+.grid .c{height:17px;border-right:1px solid var(--line);border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);touch-action:none;cursor:pointer;font-size:12px;line-height:17px;overflow:hidden;white-space:nowrap;padding-left:3px;color:#22303a}
+.grid .c.hr{border-top:1px solid var(--line)}
+.grid .s0{background:var(--bezet)}.grid .s1{background:var(--vrij)}.grid .s2{background:var(--school)}
+.grid .off{background:repeating-linear-gradient(45deg,transparent 0 5px,var(--line) 5px 6px);cursor:default}
+.grid .g-ne{background:var(--ne)}.grid .g-mvt{background:var(--mvt)}.grid .g-kl{background:var(--kl)}.grid .g-zk{background:var(--zk)}.grid .g-beta{background:var(--beta)}.grid .g-kunst{background:var(--kunst)}
+.grid .ses{color:var(--ink)}
+.grid .st{font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--soft);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+/* vakken */
+.grp{margin-bottom:26px}
+.grp>h3{margin-top:10px}
+.vakken{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+.vak{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.vak>button{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;min-height:52px;font-weight:700}
+.vak>button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.vak>button .tg{margin-left:auto;width:42px;height:24px;border-radius:12px;background:var(--bezet);position:relative;flex:none}
+.vak>button .tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.vak.on>button .tg{background:var(--blue)}.vak.on>button .tg::after{left:21px}
+.vak .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.vak .body{padding:4px 16px 16px;border-top:1px solid var(--line)}
+.vak .tot{font-weight:700;color:var(--acc);margin-top:4px}
+.vak .body label.f{font-size:15px}
+.vak .yn{font-size:15px}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:22px;padding:8px 16px;min-height:44px;cursor:pointer}
+.cg{margin-bottom:8px}.cg b{display:block;font-size:14px;color:var(--soft);font-weight:400;margin-top:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 6px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px;cursor:pointer;min-height:44px}
+.opt b{display:block;font-size:17px}
+.opt span{color:var(--soft);font-size:15px}
+.opt[aria-pressed=true]{background:var(--accbg);border-color:var(--acc)}
+/* planning */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.weeks{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin:6px 0 10px}
+.stats div{font-size:14px;color:var(--soft)}.stats b{display:block;font-size:24px;color:var(--ink)}
+.miss li{margin:2px 0}
+.stale{display:none}.stale.show{display:block}
+#codebar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:-10px 0 14px}
+#codebox{margin:0 0 20px}
+#codebox textarea{width:100%;min-height:110px;font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);word-break:break-all}
+#msg{min-height:1.5em;color:var(--soft);margin:6px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){.grid .c{font-size:11px;padding-left:1px}.grid .h{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Toetsweekplanner</h1>
+  <p>Vul in wanneer je kunt werken en wat je moet leren. Daarna maakt de app een rustige, afwisselende planning tot aan de toetsweek.</p>
+  <nav id="nav" aria-label="Stappen">
+   <button data-go="start">1. Start</button>
+   <button data-go="week">2. Mijn week</button>
+   <button data-go="vakken">3. Vakken</button>
+   <button data-go="voork">4. Hoe werk ik?</button>
+   <button data-go="plan">5. Planning</button>
+  </nav>
+ </div>
+</header>
+<main class="band"><div class="wrap">
+<div id="codebar"><button class="btn" id="codemake">Bewaarcode maken</button><button class="btn" id="codeopen">Bewaarcode invoeren</button></div>
+<div class="card" id="codebox" hidden>
+ <div id="cb-make" hidden>
+  <h3 style="margin-top:0">Jouw bewaarcode</h3>
+  <p style="margin-top:0">Kopieer deze code en bewaar hem, bijvoorbeeld in een mailtje aan jezelf of in je OneDrive. Thuis of op een andere laptop open je de app, kies je <b>Bewaarcode invoeren</b> en plak je de code. Zo ga je verder waar je was. In de code staat geen naam: alleen je rooster, je vakken en je planning.</p>
+  <textarea id="codeout" readonly aria-label="Bewaarcode"></textarea>
+  <div class="bar"><button class="btn main" id="codecopy">Kopieer code</button><button class="btn" data-close>Sluiten</button></div>
+ </div>
+ <div id="cb-open" hidden>
+  <h3 style="margin-top:0">Bewaarcode invoeren</h3>
+  <p style="margin-top:0">Plak hier de code die je eerder hebt gemaakt. Wat nu in de app staat, wordt dan vervangen door wat in de code staat.</p>
+  <textarea id="codein" aria-label="Plak je bewaarcode"></textarea>
+  <div class="bar"><button class="btn main" id="codeload">Verder met deze code</button><button class="btn" data-close>Sluiten</button></div>
+ </div>
+ <p id="codemsg" role="status" style="margin:4px 0 0;color:var(--soft)"></p>
+</div>
+
+<section id="s-start">
+ <h2>Hoeveel tijd heb je nog?</h2>
+ <p class="lead">We beginnen met de periode tot de toetsweek. Wat je invult, blijft alleen in deze browser bewaard. Werk je op een schoollaptop die je weer inlevert? Maak dan aan het einde een <b>bewaarcode</b> (rechtsboven) en neem die mee naar huis.</p>
+ <div class="card" style="max-width:640px">
+  <label class="f">Over hoeveel weken begint de toetsweek?
+   <input type="number" id="weeks" min="1" max="12" inputmode="numeric">
+  </label>
+  <label class="f">Vanaf welke dag wil je beginnen met plannen?
+   <input type="date" id="startdate">
+  </label>
+  <p id="period" style="color:var(--soft);margin:-4px 0 14px"></p>
+  <div class="yn"><span>Werk je ook in het weekend aan je huiswerk?</span>
+   <button class="btn" id="wk1" data-wk="1">Ja</button><button class="btn" id="wk0" data-wk="0">Nee</button></div>
+ </div>
+ <div class="next"><button class="btn main big" data-go="week">Volgende: mijn week</button></div>
+</section>
+
+<section id="s-week" hidden>
+ <h2>Je gewone week</h2>
+ <p class="lead"><b>Dit is het sjabloon voor een gangbare week.</b> Het geldt voor alle weken tot de toetsweek. Is een week anders dan normaal? Dat pas je straks bij Planning alleen voor die week aan. Elk hokje is 20 minuten, drie hokjes zijn een uur. Schooltijd staat al grijs van 8 tot 3 uur. Na schooltijd is alles lichtblauw: dat is je vrije tijd. Maak de tijd wit waarin je kunt en wilt werken. Kies een kleur en klik of sleep over de hokjes. Je kunt ook schooltijd en vrije tijd aanpassen.</p>
+ <p class="lead"><b>Vast huiswerk:</b> maak je je gewone huiswerk op vaste tijden? Maak die tijd gestippeld. Die tijd blijft vrij voor je gewone huiswerk. Alleen in de laatste week voor de toetsweek wordt het tijd voor de toetsweek.</p>
+ <div class="warn" style="max-width:820px"><b>Lees dit eerst: plan realistisch.</b> Een planning is alleen nuttig als je realistisch plant. Je bent zelf de baas over je werktijd en je vrije tijd.
+  <ul style="margin:8px 0 0;padding-left:20px">
+   <li>Heb je na school een uur nodig om bij te komen? Dat is begrijpelijk (ga liever niet gamen), maar maak dat uur dan niet wit.</li>
+   <li>Werk je na 20:00 eigenlijk nooit meer voor school? Plan daar dan ook niets.</li>
+   <li>Wil je op vrijdagmiddag niet werken? Plan daar dan ook niets.</li>
+  </ul>
+  <p style="margin:8px 0 0">Misschien moet er dan ergens anders wat tijd bij. Dat is prima, zolang je planning klopt met hoe jij echt werkt. Dat is de kern van goed plannen.</p></div>
+ <div class="brushes" id="brushes1"></div>
+ <div class="gridwrap"><div id="tplgrid"></div></div>
+ <p id="tplsum" style="color:var(--soft);margin-top:10px"></p>
+ <div class="next"><button class="btn" data-go="start">Terug</button><button class="btn main big" data-go="vakken">Volgende: vakken</button></div>
+</section>
+
+<section id="s-vakken" hidden>
+ <h2>Welke toetsen heb je?</h2>
+ <p class="lead">Zet de vakken aan waarvoor je een toets hebt en beantwoord de vragen. Schat eerlijk in hoe lang je ergens over doet. De app rondt alles af op blokken van 20 minuten.</p>
+ <div id="vakken"></div>
+ <div class="next"><button class="btn" data-go="week">Terug</button><button class="btn main big" data-go="voork">Volgende: hoe werk ik?</button></div>
+</section>
+
+<section id="s-voork" hidden>
+ <h2>Hoe werk jij het best?</h2>
+ <p class="lead">Deze vragen bepalen de volgorde en de lengte van je werkblokken.</p>
+ <h3>Welke vakken vind je leuk?</h3>
+ <div id="c-leuk"></div>
+ <h3>Welke vakken vind je moeilijk?</h3>
+ <p class="lead" style="margin-bottom:8px">Voor elk moeilijk vak waarvoor je een toets hebt, plannen we vanzelf een uur herhalingstijd.</p>
+ <div id="c-moeilijk"></div>
+ <h3>In welke vakken ben je goed en heb je een mooi cijfer?</h3>
+ <p class="lead" style="margin-bottom:8px">Als er te weinig tijd is, kan daar eventueel wat tijd vanaf.</p>
+ <div id="c-goed"></div>
+ <h3>Hoe lang kun je je goed concentreren?</h3>
+ <div class="opts" id="o-conc"></div>
+ <div class="warn" id="pauze" hidden><b>Na elke 20 minuten 5 minuten pauze.</b> In die pauze mag je: a. een glas water halen, b. naar het toilet gaan, c. even uitrekken. Daarna begin je aan het volgende vak.</div>
+ <div class="note"><b>Je werkplek:</b> op je bureau staat alleen een klok. Je telefoon, tablet, laptop en andere digitale apparaten liggen achter slot en grendel zolang je werkt.</div>
+ <h3>Hoe makkelijk kom je aan het werk?</h3>
+ <div class="opts" id="o-ease"></div>
+ <div id="pref" hidden>
+  <h3>Begin je liever met een fijn vak of met een moeilijk vak?</h3>
+  <div class="opts" id="o-pref"></div>
+ </div>
+ <div class="next"><button class="btn" data-go="vakken">Terug</button><button class="btn main big" id="planbtn1">Plan voor mij</button></div>
+</section>
+
+<section id="s-plan" hidden>
+ <h2>Jouw toetsweekplanning</h2>
+ <p class="lead">Bekijk je planning per week. Is een week anders dan je gewone week? Kies een kleur en maak in die week stukken wit of lichtblauw. Tik daarna opnieuw op Plan voor mij: alles vóór je wijziging blijft staan, alleen de rest wordt opnieuw ingedeeld.</p>
+ <div class="bar">
+  <button class="btn main big" id="planbtn2">Plan voor mij</button>
+  <button class="btn big" id="pdfbtn">Download als PDF</button>
+ </div>
+ <div id="msg" role="status"></div>
+ <div class="warn stale" id="stale"><b>Je tijd is aangepast.</b> Tik op Plan voor mij om een nieuwe planning te maken met je nieuwe tijd.</div>
+ <div id="shortage"></div>
+ <div class="stats" id="stats"></div>
+ <div class="brushes" id="brushes2"></div>
+ <div class="weeks" id="weektabs"></div>
+ <div class="gridwrap"><div id="plangrid"></div></div>
+ <div class="bar"><button class="btn" id="resetwk">Deze week terug naar mijn gewone week</button></div>
+ <div class="legend" id="legend"></div>
+</section>
+
+</div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script>
+<script>
+{
+const SL=45, T0=7*60; // 07:00 - 22:00 in blokken van 20 minuten
+const DAGEN=['Ma','Di','Wo','Do','Vr','Za','Zo'];
+const DAGLANG=['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
+const GROEP=[['ne','Nederlands'],['mvt','Moderne vreemde talen'],['kl','Klassieke talen'],['zk','Zaakvakken'],['beta','Bètavakken'],['kunst','Kunstvakken']];
+const VAK=[['ne','Nederlands','ne'],['en','Engels','mvt'],['fr','Frans','mvt'],['du','Duits','mvt'],['la','Latijn','kl'],['gr','Grieks','kl'],
+ ['ak','Aardrijkskunde','zk'],['gs','Geschiedenis','zk'],['eco','Economie','zk'],['bio','Biologie','zk'],
+ ['wi','Wiskunde','beta'],['na','Natuurkunde','beta'],['sk','Scheikunde','beta'],['mu','Muziek','kunst'],['bv','Beeldende Vorming','kunst']]
+ .map(([id,n,g])=>({id,n,g}));
+const V=Object.fromEntries(VAK.map(v=>[v.id,v]));
+const VRAGEN={
+ ne:[['hst','Hoeveel hoofdstukken of onderwerpen moet je leren voor de toets?','num','hoofdstukken'],
+  ['perHst','Hoe lang doe je over één hoofdstuk of onderwerp?','min'],
+  ['woord','Moet je woordjes leren?','yn'],
+  ['aantal','Hoeveel woordjes moet je leren?','num','woordjes',v=>v.woord==1],
+  ['per20','Hoe lang doe je over 20 woordjes leren?','min','',v=>v.woord==1],
+  ['gram','Wordt er grammatica gevraagd op de toets?','yn'],
+  ['gramMin','Hoeveel tijd heb je nodig om de grammatica te oefenen?','min','',v=>v.gram==1]],
+ zk:[['samMin','Hoeveel minuten kost het maken van een samenvatting van de stof? Vul 0 in als je geen samenvatting maakt.','min'],
+  ['hst','Hoeveel hoofdstukken zitten er in de toets?','num','hoofdstukken'],
+  ['perHst','Hoeveel minuten doe je over het leren van één hoofdstuk?','min'],
+  ['oef','Hoeveel minuten gaat het oefenen bij de toetsstof kosten? Denk aan oefenstof of vragen maken.','min']],
+ mvt:[['aantal','Hoeveel woordjes moet je in totaal leren?','num','woordjes'],
+  ['per20',v=>`Hoeveel minuten doe je gemiddeld over 20 woordjes goed leren, ${v==='en'?'met de juiste spelling':'met het juiste lidwoord en de juiste spelling'}?`,'min'],
+  ['gramL','Hoeveel minuten kost het om de grammatica te beheersen?','min'],
+  ['gramO','Hoeveel minuten heb je nodig om de grammatica te oefenen?','min']],
+ kl:[['aantal',v=>`Hoeveel woordjes ${v==='la'?'Latijn':'Grieks'} moet je leren voor de toets?`,'num','woordjes'],
+  ['per',v=>v==='la'?'Hoeveel minuten doe je over 20 woordjes Latijn?':'<span class="let">Let op: per 10 woordjes.</span> Hoeveel minuten doe je over 10 woordjes Grieks?','min'],
+  ['pag','Hoeveel pagina\'s achtergrond moet je kennen?','num',"pagina's"],
+  ['achtMin','Hoeveel minuten denk je nodig te hebben om die achtergrond goed voor te bereiden?','min'],
+  ['gramL','Hoeveel minuten kost het leren van de grammatica? Dit kan lang duren.','min'],
+  ['gramO','Hoeveel minuten kost het oefenen van de grammatica?','min']],
+ beta:[['ond','Hoeveel onderwerpen of hoofdstukken zitten er in de toets?','num','onderwerpen'],
+  ['perOnd','Hoeveel minuten kost het oefenen per onderwerp of hoofdstuk?','min'],
+  ['leer','Zit er ook leerstof in de toets?','yn'],['leerMin','Hoeveel minuten gaat het leren van die leerstof kosten?','min','',v=>v.leer==1]],
+ kunst:[['ond','Hoeveel onderwerpen of hoofdstukken zitten er in de toets?','num','onderwerpen'],
+  ['perOnd','Hoeveel minuten kost het leren per onderwerp of hoofdstuk?','min']]
+};
+
+const pad=n=>String(n).padStart(2,'0');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const r20=m=>Math.ceil((+m||0)/20)*20;
+const dur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?(r?`${h} u ${r} min`:`${h} uur`):`${r} min`};
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const dow=d=>(d.getDay()+6)%7;
+const isoWeek=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)};
+const MAAND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const dshort=d=>`${d.getDate()} ${MAAND[d.getMonth()]}`;
+
+function defTpl(){return [0,1,2,3,4,5,6].map(d=>Array.from({length:SL},(_,i)=>{const t=T0+i*20;return d<5&&t>=480&&t<900?2:0}))}
+function fresh(){return {step:'start',weeks:3,start:key(new Date()),weekend:1,tpl:defTpl(),ovr:{},subj:{},moeilijk:[],leuk:[],goed:[],conc:'normaal',ease:'gewoon',pref:'leuk',trimGood:0,plan:null,stale:0,wk:0,brush:1}}
+let S=fresh();
+const LS='toetsweekplanner-v1';
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+
+// ---------- periode ----------
+function period(){const s=parse(S.start||key(new Date()));const n=Math.max(1,Math.min(12,+S.weeks||1));const out=[];for(let i=0;i<n*7;i++){const d=addD(s,i);if(S.weekend||dow(d)<5)out.push(d)}return {s,end:addD(s,n*7),days:out}}
+const avail=dk=>S.ovr[dk]||S.tpl[dow(parse(dk))];
+// vaste huiswerktijd (3) telt pas in de laatste week voor de toetsweek als werktijd
+const lastWk=dk=>dk>=key(addD(period().end,-7));
+const effA=dk=>{const a=avail(dk);return lastWk(dk)?a.map(x=>x==3?1:x):a};
+const cols=()=>S.weekend?[0,1,2,3,4,5,6]:[0,1,2,3,4];
+
+// ---------- taken per vak ----------
+function tasks(id){
+ const v=S.subj[id]||{},g=V[id].g,t=[],add=(lab,kind,m)=>{m=r20(m);if(m>0)t.push({lab,kind,m})};
+ if(g==='ne'){add('leren','leer',(+v.hst||0)*(+v.perHst||0));if(v.woord==1)add('woordjes','woord',Math.ceil((+v.aantal||0)/20)*(+v.per20||0));if(v.gram==1)add('grammatica oefenen','oef',v.gramMin)}
+ if(g==='zk'){add('samenvatting maken','samv',v.samMin);add('leren','leer',(+v.hst||0)*(+v.perHst||0));add('oefenen','oef',v.oef)}
+ if(g==='mvt'){add('woordjes','woord',Math.ceil((+v.aantal||0)/20)*(+v.per20||0));add('grammatica leren','gram',v.gramL);add('grammatica oefenen','oef',v.gramO)}
+ if(g==='kl'){add('woordjes','woord',Math.ceil((+v.aantal||0)/(id==='la'?20:10))*(+v.per||0));add('achtergrond','leer',v.achtMin);add('grammatica leren','gram',v.gramL);add('grammatica oefenen','oef',v.gramO)}
+ if(g==='beta'){if(v.leer==1)add('leerstof','leer',v.leerMin);add('oefenen','oef',(+v.ond||0)*(+v.perOnd||0))}
+ if(g==='kunst')add('leren','leer',(+v.ond||0)*(+v.perOnd||0));
+ if(S.moeilijk.includes(id)&&t.length)add('herhalen','oef',60);
+ return t;
+}
+const onList=()=>VAK.filter(v=>S.subj[v.id]?.on).map(v=>v.id);
+const total=id=>tasks(id).reduce((a,b)=>a+b.m,0);
+
+// ---------- navigatie ----------
+function go(step){S.step=step;save();for(const b of $('nav').children)b.setAttribute('aria-current',b.dataset.go===step);
+ for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='s-'+step;render();scrollTo({top:0})}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+
+// ---------- start ----------
+function renderStart(){$('weeks').value=S.weeks;$('startdate').value=S.start;$('wk1').setAttribute('aria-pressed',S.weekend==1);$('wk0').setAttribute('aria-pressed',S.weekend==0);
+ const p=period();$('period').textContent=`Je plant van ${DAGLANG[dow(p.s)]} ${dshort(p.s)} tot de toetsweek op ${DAGLANG[dow(p.end)]} ${dshort(p.end)}.`}
+$('weeks').addEventListener('input',e=>{S.weeks=Math.max(1,Math.min(12,+e.target.value||1));S.stale=1;save();const p=period();$('period').textContent=`Je plant van ${DAGLANG[dow(p.s)]} ${dshort(p.s)} tot de toetsweek op ${DAGLANG[dow(p.end)]} ${dshort(p.end)}.`});
+$('startdate').addEventListener('change',e=>{if(e.target.value){S.start=e.target.value;S.stale=1;save();renderStart()}});
+document.querySelectorAll('[data-wk]').forEach(b=>b.addEventListener('click',()=>{S.weekend=+b.dataset.wk;S.stale=1;save();renderStart()}));
+
+// ---------- rooster ----------
+const BR=[[1,'Werktijd (wit)'],[0,'Vrije tijd of bezet (lichtblauw)'],[2,'School (grijs)'],[3,'Vast huiswerk (gestippeld)']];
+function renderBrushes(id){$(id).innerHTML=BR.map(([v,l])=>`<button class="btn" data-brush="${v}" aria-pressed="${S.brush==v}"><span class="sw s${v}"></span>${l}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-brush]');if(!b)return;S.brush=+b.dataset.brush;save();renderBrushes('brushes1');renderBrushes('brushes2')});
+
+// kol: {head,sub,arr|null,tgt}; ses: per kol een lijst sessies
+function gridHTML(kol,ses){
+ const nc=kol.map(()=>0);
+ let h=`<div class="grid" style="grid-template-columns:44px repeat(${kol.length},minmax(0,1fr))"><div></div>`+kol.map(k=>`<div class="h">${k.head}<small>${k.sub||''}</small></div>`).join('');
+ const map=kol.map((k,c)=>{const m={};(ses?.[c]||[]).forEach(s=>{const f=Math.floor((s.s-T0)/20);for(let r=f;r*20+T0<s.e;r++){if(!m[r]||r===f)m[r]={s,first:r===f}}});return m});
+ for(let r=0;r<SL;r++){
+  h+=`<div class="t">${r%3===0?hm(T0+r*20):''}</div>`;
+  kol.forEach((k,c)=>{
+   if(!k.arr){h+=`<div class="c off${r%3===0?' hr':''}"></div>`;return}
+   const x=map[c][r];
+   if(!x&&k.arr[r]==2&&k.notes&&nc[c]<k.notes.length){const t=esc(k.notes[nc[c]++].t);h+=`<div class="c s2 nt${r%3===0?' hr':''}" data-c="${c}" data-r="${r}" title="${t}">${t}</div>`;return}
+   const cls=x?`ses g-${V[x.s.v].g}${x.first?' st':''}`:`s${k.arr[r]}`;
+   h+=`<div class="c ${cls}${r%3===0?' hr':''}" data-c="${c}" data-r="${r}" title="${hm(T0+r*20)}-${hm(T0+r*20+20)}${x?' '+x.s.v+' '+x.s.lab:''}">${x&&x.first?x.s.v+' '+x.s.lab:''}</div>`})
+ }
+ return h+'</div>';
+}
+let curKol=[],paintMode=null;
+function bindPaint(el,kolGetter,onDone){
+ const paint=cell=>{if(!cell||!cell.dataset.c)return;const k=kolGetter()[+cell.dataset.c];if(!k?.arr)return;const r=+cell.dataset.r;
+  if(k.tgt.type==='tpl'){S.tpl[k.tgt.d][r]=S.brush}else{if(!S.ovr[k.tgt.dk])S.ovr[k.tgt.dk]=avail(k.tgt.dk).slice();S.ovr[k.tgt.dk][r]=S.brush;k.arr=S.ovr[k.tgt.dk]}
+  cell.className=`c s${S.brush}${r%3===0?' hr':''}`;cell.textContent='';paintMode=true};
+ el.addEventListener('pointerdown',e=>{const c=e.target.closest('.c');if(!c||!c.dataset.c)return;e.preventDefault();paintMode=true;el.setPointerCapture?.(e.pointerId);paint(c)});
+ el.addEventListener('pointermove',e=>{if(!paintMode)return;const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.c');if(c&&el.contains(c))paint(c)});
+ const end=()=>{if(paintMode){paintMode=null;onDone();save()}};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+function tplKol(){return cols().map(d=>({head:DAGEN[d],sub:'',arr:S.tpl[d],tgt:{type:'tpl',d}}))}
+function tplSum(){const c=cols().reduce((a,d)=>a+S.tpl[d].filter(x=>x==1).length*20,0);const hw=cols().reduce((a,d)=>a+S.tpl[d].filter(x=>x==3).length*20,0);$('tplsum').textContent=`In een gewone week heb je nu ${dur(c)} om te werken voor de toetsweek`+(hw?` en ${dur(hw)} vast huiswerk.`:'.')}
+function renderWeek(){renderBrushes('brushes1');$('tplgrid').innerHTML=gridHTML(tplKol());tplSum()}
+bindPaint($('tplgrid'),tplKol,()=>{S.stale=1;tplSum()});
+
+// ---------- vakken ----------
+function fieldHTML(id,[k,lbl,type,unit,show]){
+ const v=S.subj[id];if(show&&!show(v))return '';const L=typeof lbl==='function'?lbl(id):lbl;
+ if(type==='yn')return `<div class="yn"><span>${L}</span><button class="btn" data-v="${id}" data-k="${k}" data-val="1" aria-pressed="${v[k]==1}">Ja</button><button class="btn" data-v="${id}" data-k="${k}" data-val="0" aria-pressed="${v[k]==0}">Nee</button></div>`;
+ return `<label class="f">${L}<span class="row"><input type="number" min="0" step="1" inputmode="numeric" id="f-${id}-${k}" data-v="${id}" data-k="${k}" value="${v[k]??''}"><span style="color:var(--soft)">${type==='min'?'minuten':unit}</span></span></label>`;
+}
+function totLine(id){const t=tasks(id),m=t.reduce((a,b)=>a+b.m,0);return m?`Totaal: ${dur(m)}, ${m/20} blokken van 20 minuten (${t.map(x=>x.lab+' '+dur(x.m)).join(', ')})`:'Nog geen tijd ingevuld'}
+function vakHTML(v){const s=S.subj[v.id]||{};const on=!!s.on;
+ return `<div class="vak${on?' on':''}" id="vak-${v.id}"><button data-toggle="${v.id}" aria-expanded="${on}"><span class="dot" style="background:var(--${v.g})"></span>${v.n}<span style="font-weight:400;color:var(--soft);font-size:14px">${on?'toets':'geen toets'}</span><span class="tg"></span></button>${on?`<div class="body">${VRAGEN[v.g].map(q=>fieldHTML(v.id,q)).join('')}<div class="tot" id="tot-${v.id}">${totLine(v.id)}</div></div>`:''}</div>`}
+function renderVakken(){$('vakken').innerHTML=GROEP.map(([g,n])=>`<div class="grp"><h3>${n}</h3><div class="vakken">${VAK.filter(v=>v.g===g).map(vakHTML).join('')}</div></div>`).join('')}
+function rerenderVak(id){const el=$('vak-'+id);el.outerHTML=vakHTML(V[id])}
+$('vakken').addEventListener('click',e=>{
+ const t=e.target.closest('[data-toggle]');if(t){const id=t.dataset.toggle;S.subj[id]=S.subj[id]||{};S.subj[id].on=!S.subj[id].on;S.stale=1;save();rerenderVak(id);$('vak-'+id).querySelector('button').focus();return}
+ const b=e.target.closest('button[data-val]');if(b){S.subj[b.dataset.v][b.dataset.k]=+b.dataset.val;S.stale=1;save();rerenderVak(b.dataset.v);$('vak-'+b.dataset.v).querySelector(`[data-k="${b.dataset.k}"][data-val="${b.dataset.val}"]`)?.focus()}
+});
+$('vakken').addEventListener('input',e=>{const i=e.target;if(!i.dataset.k)return;S.subj[i.dataset.v][i.dataset.k]=i.value===''?'':Math.max(0,+i.value);S.stale=1;save();$('tot-'+i.dataset.v).textContent=totLine(i.dataset.v)});
+
+// ---------- voorkeuren ----------
+const KEUZE=[['Talen',['ne','en','fr','du','la','gr']],['Zaakvakken',['ak','bio','gs','eco']],['Bètavakken',['wi','na','sk']],['Kunstvakken',['mu','bv']]];
+function chipsHTML(list){
+ return KEUZE.map(([n,ids])=>`<div class="cg"><b>${n}</b><div class="chips">${ids.map(id=>`<button class="chip" data-list="${list}" data-id="${id}" aria-pressed="${S[list].includes(id)}">${V[id].n}</button>`).join('')}</div></div>`).join('')}
+const OPT={conc:[['goed','Goed','Lang aan één vak: blokken tot 2 uur, elk vak één keer per dag'],['normaal','Normaal','Langer aan één vak: blokken tot 1 uur 20, elk vak één keer per dag'],['matig','Matig','Veel afwisseling: 20 minuten per vak, daarna 5 minuten pauze']],
+ ease:[['moeilijk','Ik kom slecht aan het werk','Je begint altijd met een vak dat je fijn vindt'],['gewoon','Ik kom gewoon aan het werk','Je kiest zelf waar je mee begint'],['makkelijk','Ik kom makkelijk aan het werk','Je begint met een moeilijk vak']],
+ pref:[['leuk','Met een fijn vak','Eerst iets leuks, dan de rest'],['moeilijk','Met een moeilijk vak','Het zwaarste eerst']]};
+function optsHTML(k){return OPT[k].map(([v,t,s])=>`<button class="opt" data-opt="${k}" data-val="${v}" aria-pressed="${S[k]===v}"><b>${t}</b><span>${s}</span></button>`).join('')}
+function renderVoork(){for(const l of ['moeilijk','leuk','goed'])$('c-'+l).innerHTML=chipsHTML(l);for(const k of ['conc','ease','pref'])$('o-'+k).innerHTML=optsHTML(k);$('pref').hidden=S.ease!=='gewoon';$('pauze').hidden=S.conc!=='matig'}
+$('s-voork').addEventListener('click',e=>{
+ const c=e.target.closest('[data-list]');if(c){const L=S[c.dataset.list],id=c.dataset.id,i=L.indexOf(id);i<0?L.push(id):L.splice(i,1);c.setAttribute('aria-pressed',i<0);S.stale=1;save();return}
+ const o=e.target.closest('[data-opt]');if(o){S[o.dataset.opt]=o.dataset.val;S.stale=1;save();const k=o.dataset.opt;$('o-'+k).innerHTML=optsHTML(k);$('o-'+k).querySelector(`[data-val="${o.dataset.val}"]`).focus();$('pref').hidden=S.ease!=='gewoon';$('pauze').hidden=S.conc!=='matig'}
+});
+
+// ---------- plannen ----------
+// maximale lengte van één blok aan één vak per dag; matig: blokjes van 20 minuten met 5 minuten pauze
+const LEN={goed:120,normaal:80,matig:20},PAUZE={matig:5},PLANV=7;
+// alles behalve de beschikbare tijd: verandert dit, dan wordt alles opnieuw gepland
+const inKey=()=>JSON.stringify([S.weeks,S.start,S.weekend,S.subj,S.moeilijk,S.leuk,S.goed,S.conc,S.ease,S.pref,S.trimGood,PLANV]);
+// twee rondes: eerst kijken wat vroeg geleerd wordt, dan daar herhaaltijd voor inplannen
+const TALEN=['ne','mvt','kl'];
+function makePlan(prev,frz,local){
+ const P=period(),cut=key(addD(P.end,-14));
+ if(prev&&prev.extra){const r=planCore(prev,frz,local,prev.extra,cut);r.extra=prev.extra;return r} // bij bijwerken: dezelfde herhaaltijd houden
+ const p1=planCore(null,null,false,{}),extra={};
+ p1.ses.filter(x=>x.dk<cut&&x.km).forEach(x=>{const tl=TALEN.includes(V[x.v].g);const m=tl?(x.km.woord||0)+(x.km.gram||0):(x.km.leer||0);if(m)extra[x.v]=(extra[x.v]||0)+m});
+ for(const id in extra){extra[id]=r20(extra[id]/3);if(!extra[id])delete extra[id]}
+ const r=planCore(prev,frz,local,extra,cut);r.extra=extra;return r;
+}
+function planCore(prev,frz,local,extra,cut){
+ const P=period(),on=onList();
+ const wins=[];P.days.forEach(d=>{const dk=key(d),a=effA(dk);let r=0;while(r<SL){if(a[r]==1){let e=r;while(e<SL&&a[e]==1)e++;wins.push({dk,s:T0+r*20,e:T0+e*20});r=e}else r++}});
+ const cap=wins.reduce((a,w)=>a+w.e-w.s,0);
+ const Q={};on.forEach(id=>Q[id]=tasks(id).map(t=>({...t})));
+ for(const id in extra)if(Q[id])Q[id].push({lab:TALEN.includes(V[id].g)?'woordjes en grammatica herhalen':'stof herhalen',kind:'herh',m:extra[id],nb:cut});
+ const ok=(id,dk)=>!(Q[id][0]?.nb&&dk<Q[id][0].nb);
+ let nd=addD(P.end,-15);while(dow(nd)>4)nd=addD(nd,-1);if(nd<P.s){nd=P.s;while(dow(nd)>4)nd=addD(nd,1)}
+ const ndk=key(nd);
+ const req={};on.forEach(id=>req[id]=Q[id].reduce((a,b)=>a+b.m,0));
+ let tot=Object.values(req).reduce((a,b)=>a+b,0);
+ const short=tot-cap,trimmed={};
+ if(S.trimGood&&short>0){
+  const good=on.filter(id=>S.goed.includes(id)&&!S.moeilijk.includes(id));const pool=good.reduce((a,id)=>a+req[id],0);
+  let cut=Math.min(short,Math.floor(pool*0.5/20)*20);
+  good.forEach(id=>{let c=Math.min(r20(cut*req[id]/pool),Math.floor(req[id]*0.5/20)*20),q=Q[id];trimmed[id]=0;
+   while(c>0&&q.length){const last=q[q.length-1],x=Math.min(c,last.m);last.m-=x;c-=x;trimmed[id]+=x;if(!last.m)q.pop()}});
+  tot=on.reduce((a,id)=>a+Q[id].reduce((x,y)=>x+y.m,0),0);
+ }
+const L=LEN[S.conc]||80,PZ=PAUZE[S.conc]||0,dayIdx={};P.days.forEach((d,i)=>dayIdx[key(d)]=i);const nD=P.days.length;
+ const ratio=cap?Math.min(1,tot/cap):0;
+ const hard=id=>S.moeilijk.includes(id),fun=id=>S.leuk.includes(id),good=id=>S.goed.includes(id);
+ const rem=id=>Q[id].reduce((a,b)=>a+b.m,0);
+ const ses=[];let planned=0,budget=0,curDay=null,hist=[],today={};
+ const capDay={};wins.forEach(w=>capDay[w.dk]=(capDay[w.dk]||0)+w.e-w.s);
+ // vastgezette dagen (niet gewijzigd) houden hun oude planning; dat werk gaat eerst van de stapel af
+ if(frz)prev.ses.filter(x=>frz(x.dk)&&Q[x.v]&&capDay[x.dk]).forEach(x=>{let n=x.e-x.s;const q=Q[x.v];
+  // eerst per soort werk afboeken (leren, woordjes, herhalen...), de rest van voren af
+  if(x.km)for(const k in x.km){let r=Math.min(x.km[k],n);for(const t of q){if(r<=0)break;if(t.kind!==k)continue;const y=Math.min(r,t.m);t.m-=y;r-=y;n-=y}}
+  for(let i=q.length-1;i>=0;i--)if(!q[i].m)q.splice(i,1);
+  while(n>0&&q.length){const y=Math.min(n,q[0].m);q[0].m-=y;n-=y;if(!q[0].m)q.shift()}if(x.e-x.s-n>0){planned+=x.e-x.s-n;ses.push({...x,e:x.e-n})}});
+ let lastBoost=null;
+ for(const w of wins){
+  if(w.dk!==curDay){curDay=w.dk;budget+=ratio*capDay[w.dk];hist=[];today={}}
+  if(frz&&frz(w.dk))continue;
+  if(local)budget=1e9;
+  else if(dayIdx[w.dk]>=nD-3&&w.dk!==lastBoost){ // laatste dagen: wat nog open staat eerlijk over de resterende dagen verdelen
+   lastBoost=w.dk;const dl=Object.keys(capDay).filter(d=>d>=w.dk).length||1,open=on.reduce((a,id)=>a+rem(id),0);
+   budget=Math.max(budget,planned+Math.ceil(open/dl)+20)}
+  let t=w.s,first=true;if(hist.length)hist.push({v:null});
+  const nearEnd=dayIdx[w.dk]>=nD-3; // vlak voor de toetsweek mag een vak een keer twee keer op een dag
+  while(w.e-t>=20){
+   const MIN=L>20?40:20; // goede en normale planners: geen blokjes korter dan 40 minuten
+   if(planned+MIN>budget+20)break;
+   const len=Math.min(L,w.e-t,Math.max(MIN,Math.floor((budget+20-planned)/20)*20));
+   const left=on.filter(id=>rem(id)>0);if(!left.length)break;
+   const maxR=Math.max(...left.map(rem));const real=hist.filter(x=>x.v),p1=real[real.length-1],p2=real[real.length-2];
+   // harde regels: nooit twee keer woordjes direct na elkaar; tussen twee keer klassieke talen minstens een leuk vak
+   // tussen twee keer klassieke talen: een leuk vak; is er geen leuk werk meer, dan een ander vak; is dat er ook niet meer, dan een pauze
+   const nonKl=left.filter(id=>V[id].g!=='kl'),funLeft=nonKl.some(fun);
+   let lastKl=-1;hist.forEach((x,i)=>{if(x.v&&V[x.v].g==='kl')lastKl=i});
+   const btw=hist.slice(lastKl+1);
+   const klOk=lastKl<0||(funLeft?btw.some(x=>x.v&&fun(x.v)&&V[x.v].g!=='kl'):btw.some(x=>x.v&&V[x.v].g!=='kl'));
+   const nk=id=>{let n=len,k=[];for(const x of Q[id]){if(n<=0)break;k.push(x.kind==='herh'&&TALEN.includes(V[id].g)?'woord':x.kind);n-=x.m}return k}; // woordjes herhalen telt als woordjes
+   let best=null,bs=-1e9;
+   for(const id of left){
+    const ks=nk(id);
+    if(ks.includes('woord')&&p1?.woord)continue;
+    if(V[id].g==='kl'&&!klOk)continue;
+    if(today[id]&&!(nearEnd&&today[id]<2))continue; // een vak maar één keer per dag
+    if(!ok(id,w.dk))continue; // herhalen pas in de laatste twee weken
+    let sc=rem(id)/maxR*10;
+    if(p1&&p1.v===id)sc-=100;
+    if(ks.includes('woord')&&p2?.woord)sc-=4;
+    if(p1&&hard(p1.v)){if(hard(id))sc-=8;else if(fun(id)||good(id))sc+=5}
+    // leuk werk bewaren als buffer tussen klassieke talen zolang daar nog werk voor is
+    const klLeft=left.some(x=>V[x].g==='kl');
+    if(fun(id)&&V[id].g!=='kl'&&klLeft)sc+=klOk?-4:8;
+    if(!fun(id)&&V[id].g!=='kl'&&klLeft)sc+=klOk?-2:4;
+    if(V[id].g==='kl')sc+=3;
+    if(Q[id][0].kind==='samv'&&w.dk<=ndk)sc+=15; // samenvatting af voordat je hem laat zien
+    sc-=20*(today[id]||0);
+    if(fun(id))sc+=1;
+    if(first){if(S.ease==='moeilijk'&&fun(id))sc+=30;if(S.ease==='gewoon'&&(S.pref==='leuk'?fun(id):hard(id)))sc+=30;if(S.ease==='makkelijk'&&hard(id))sc+=30}
+    if(sc>bs){bs=sc;best=id}
+   }
+   if(!best){t+=len;continue}
+   let need=len,labs=[],kinds=[];const q=Q[best],km={};
+   while(need>0&&q.length&&ok(best,w.dk)){const x=Math.min(need,q[0].m);if(!labs.includes(q[0].lab))labs.push(q[0].lab);kinds.push(q[0].kind);km[q[0].kind]=(km[q[0].kind]||0)+x;q[0].m-=x;need-=x;if(!q[0].m)q.shift()}
+   const m=len-need;
+   if(!m){t+=len;continue}
+   ses.push({dk:w.dk,s:t,e:t+m,v:best,lab:labs.join(' + '),km});
+   hist.push({v:best,woord:kinds.includes('woord')||(kinds.includes('herh')&&TALEN.includes(V[best].g))});today[best]=(today[best]||0)+1;
+   t+=m+PZ;planned+=m;first=false;
+  }
+ }
+ const left={};on.forEach(id=>{const r=rem(id);if(r>0)left[id]=r});
+ const av={};P.days.forEach(d=>av[key(d)]=avail(key(d)).join(''));
+ ses.sort((a,b)=>a.dk<b.dk?-1:a.dk>b.dk?1:a.s-b.s);
+ // zaakvakken: 2 tot 3 weken voor de toetsweek de samenvatting aan de docent laten zien (opmerking, geen tijd)
+ const notes=[];
+ on.filter(id=>V[id].g==='zk'&&r20(S.subj[id]?.samMin)>0).forEach(id=>notes.push({dk:key(nd),t:`${id}: samenvatting laten zien aan docent`}));
+ return {v:PLANV,key:inKey(),av,ses,notes,left,trimmed,cap,tot:Object.values(req).reduce((a,b)=>a+b,0),planned,L,PZ,made:Date.now()};
+}
+function doPlan(){
+ const on=onList();
+ if(!on.length){go('vakken');return}
+ const old=S.plan,wk=S.wk;let np=null;
+ if(old&&old.key===inKey()&&old.av){
+  // alleen de tijd is veranderd: verander zo weinig mogelijk aan de planning
+  const ch=new Set(period().days.map(key).filter(dk=>avail(dk).join('')!==old.av[dk]));
+  if(!ch.size)np=old;
+  else{const lt=p=>Object.values(p.left).reduce((a,b)=>a+b,0);
+   const loc=makePlan(old,dk=>!ch.has(dk),true);           // 1. alleen de gewijzigde dagen opnieuw
+   if(lt(loc)<=lt(old))np=loc;
+   else{const f=[...ch].sort()[0];np=makePlan(old,dk=>dk<f)}} // 2. lukt dat niet: alles vanaf de eerste wijziging opnieuw
+ }
+ S.plan=np||makePlan();S.stale=0;S.wk=np?wk:0;save();go('plan');
+ $('msg').textContent=`Nieuwe planning gemaakt om ${hm(new Date().getHours()*60+new Date().getMinutes())}.`;
+}
+$('planbtn1').addEventListener('click',doPlan);$('planbtn2').addEventListener('click',doPlan);
+
+function planWeeks(){const P=period(),w=[];P.days.forEach(d=>{const n=isoWeek(d),mon=addD(d,-dow(d));let x=w.find(a=>a.n===n&&key(a.mon)===key(mon));if(!x)w.push(x={n,mon,days:{}});x.days[dow(d)]=d});return w}
+function planKol(){const W=planWeeks()[S.wk];if(!W)return [];return cols().map(i=>{const d=W.days[i];if(!d)return {head:DAGEN[i],sub:dshort(addD(W.mon,i)),arr:null};const dk=key(d);return {head:DAGEN[i],sub:dshort(d),arr:effA(dk),tgt:{type:'date',dk},dk,notes:(S.plan?.notes||[]).filter(n=>n.dk===dk)}})}
+function renderPlan(){
+ renderBrushes('brushes2');
+ $('stale').classList.toggle('show',!!S.stale&&!!S.plan);
+ const P=S.plan;
+ if(!P){$('shortage').innerHTML='<div class="note">Er is nog geen planning. Tik op <b>Plan voor mij</b>.</div>';$('stats').innerHTML='';}
+ else{
+  const L=Object.entries(P.left),T=Object.entries(P.trimmed).filter(([,m])=>m>0);let h='';
+  if(L.length){
+   const goodOn=onList().some(id=>S.goed.includes(id)&&!S.moeilijk.includes(id));
+   h+=`<div class="warn"><b>Niet alles past in je planning.</b> Dit kon niet gepland worden:<ul class="miss">${L.map(([id,m])=>`<li>${V[id].n}: ${dur(m)}</li>`).join('')}</ul>
+   Probeer nog ergens tijd te vinden om te leren: maak hieronder of bij stap 2 extra hokjes wit en tik op Plan voor mij.${goodOn?` Je kunt ook tijd weghalen bij vakken waar je goed in bent en die tijd gebruiken voor moeilijke vakken.`:''}</div>`}
+  if(L.length||S.trimGood){
+   const goodOn=onList().some(id=>S.goed.includes(id)&&!S.moeilijk.includes(id));
+   if(goodOn||S.trimGood)h+=`<div class="note"><div class="yn" style="margin:0"><span>Tijd weghalen bij vakken waar ik goed in ben, zodat er meer tijd is voor moeilijke vakken?</span><button class="btn" id="trim1" aria-pressed="${S.trimGood==1}">Ja</button><button class="btn" id="trim0" aria-pressed="${S.trimGood!=1}">Nee</button></div>
+   <p style="margin:10px 0 0"><b>Let op:</b> zo kan het ook gebeuren dat geen van beide vakken goed gaat.</p>${T.length?`<p style="margin:8px 0 0">Minder tijd gepland voor: ${T.map(([id,m])=>`${V[id].n} (${dur(m)} minder)`).join(', ')}.</p>`:''}</div>`}
+  $('shortage').innerHTML=h;
+  $('stats').innerHTML=`<div><b>${dur(P.tot)}</b>werk voor je toetsen</div><div><b>${dur(P.cap)}</b>werktijd die je wit hebt gemaakt</div><div><b>${dur(P.planned)}</b>gepland, ${P.PZ?'in blokken van 20 minuten met 5 minuten pauze':'in blokken tot '+dur(P.L)+' per vak'}</div>`;
+ }
+ const W=planWeeks();if(S.wk>=W.length)S.wk=0;
+ $('weektabs').innerHTML=W.map((w,i)=>`<button class="btn" data-wkt="${i}" aria-pressed="${i==S.wk}">Week ${w.n}</button>`).join('');
+ const K=planKol();curKol=K;
+ const ses=K.map(k=>k.dk&&P?P.ses.filter(s=>s.dk===k.dk):[]);
+ $('plangrid').innerHTML=gridHTML(K,ses);
+ const gs=new Set(onList().map(id=>V[id].g));
+ $('legend').innerHTML=`<span><i style="background:var(--school)"></i>school</span><span><i style="background:var(--bezet)"></i>vrije tijd of bezet</span><span><i style="background:var(--vrij);border:1px solid var(--line)"></i>werktijd, niet gepland</span><span><i class="sw s3" style="border:1px solid var(--line)"></i>vast huiswerk</span><span style="color:#c0392b;font-weight:700">rood: opmerking</span>`+GROEP.filter(([g])=>gs.has(g)).map(([g,n])=>`<span><i style="background:var(--${g})"></i>${n}</span>`).join('');
+}
+$('resetwk').addEventListener('click',()=>{let n=0;curKol.forEach(k=>{if(k.dk&&S.ovr[k.dk]){S.ovr=Object.fromEntries(Object.entries(S.ovr).filter(([d])=>d!==k.dk));n++}});if(n){S.stale=1;save();renderPlan()}$('msg').textContent=n?'Deze week staat weer gelijk aan je gewone week. Tik op Plan voor mij.':'Deze week is al gelijk aan je gewone week.'});
+$('weektabs').addEventListener('click',e=>{const b=e.target.closest('[data-wkt]');if(b){S.wk=+b.dataset.wkt;save();renderPlan()}});
+$('shortage').addEventListener('click',e=>{if(e.target.id==='trim1'||e.target.id==='trim0'){S.trimGood=e.target.id==='trim1'?1:0;save();doPlan()}});
+bindPaint($('plangrid'),()=>curKol,()=>{S.stale=1;$('stale').classList.add('show')});
+
+// ---------- PDF ----------
+let dl=null;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
+$('pdfbtn').addEventListener('click',async()=>{
+ const P=S.plan;if(!P){$('msg').textContent='Maak eerst een planning met Plan voor mij.';return}
+ if(!window.jspdf?.jsPDF){$('msg').textContent='De PDF-maker is nog aan het laden. Probeer het over een paar seconden opnieuw.';return}
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+ const C=cols(),W=planWeeks();
+ doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Mijn toetsweekplanning',12,14);
+ doc.setFont('helvetica','normal');doc.setFontSize(9);
+ const pr=period();
+ let y=20;doc.text(`Van ${DAGLANG[dow(pr.s)]} ${dshort(pr.s)} tot de toetsweek op ${DAGLANG[dow(pr.end)]} ${dshort(pr.end)}. ${P.PZ?'Blokken van 20 minuten. Na elk blok 5 minuten pauze: water halen, naar het toilet of uitrekken.':'Elk vak een keer per dag, in een blok tot '+dur(P.L)+'.'}`,12,y);
+ const L=Object.entries(P.left);
+ if(L.length){y+=5;doc.setTextColor(154,91,59);doc.setFont('helvetica','bold');doc.text('Niet gepland: '+L.map(([id,m])=>`${id} ${dur(m)}`).join(', ')+'. Zoek nog ergens tijd om te leren.',12,y);doc.setFont('helvetica','normal');doc.setTextColor(0)}
+ const T=Object.entries(P.trimmed).filter(([,m])=>m>0);
+ if(T.length){y+=5;doc.text('Minder tijd voor: '+T.map(([id,m])=>`${id} ${dur(m)}`).join(', ')+'. Let op: zo kan het ook gebeuren dat geen van beide vakken goed gaat.',12,y)}
+ doc.setFontSize(7.5);const cw=(277-16)/C.length-3.4,wrap=t=>doc.splitTextToSize(t,cw);
+ const body=W.map(w=>[`Week ${w.n}`,...C.map(i=>{const d=w.days[i];if(!d)return '';const s=P.ses.filter(x=>x.dk===key(d)),n=(P.notes||[]).filter(x=>x.dk===key(d)).flatMap(x=>wrap(x.t));return [dshort(d),...s.map(x=>`${hm(x.s)}-${hm(x.e)} ${x.v} ${x.lab}`),...n.map(()=>' ')].join('\n')})]);
+ const noteAt=(r,c)=>{const w=W[r],d=w&&w.days[C[c-1]];return d?(P.notes||[]).filter(x=>x.dk===key(d)).flatMap(x=>wrap(x.t)):[]};
+ doc.autoTable({startY:y+4,head:[['',...C.map(i=>DAGLANG[i])]],body,theme:'grid',
+  styles:{fontSize:7.5,cellPadding:1.6,valign:'top',lineColor:[200,205,208],lineWidth:.2,textColor:[34,48,58]},
+  headStyles:{fillColor:[166,211,239],textColor:[29,52,68],fontStyle:'bold',halign:'center'},
+  columnStyles:Object.assign({0:{cellWidth:16,fontStyle:'bold',fillColor:[230,243,251]}},...C.map((_,i)=>({[i+1]:{cellWidth:(277-16)/C.length}}))),
+  margin:{left:10,right:10,bottom:16},
+  didDrawCell:d=>{if(d.section!=='body'||d.column.index<1)return;const n=noteAt(d.row.index,d.column.index);if(!n.length)return;doc.setTextColor(192,57,43);doc.setFont('helvetica','bold');doc.setFontSize(7.5);n.forEach((x,i)=>doc.text(x,d.cell.x+1.6,d.cell.y+d.cell.height-1.8-(n.length-1-i)*3.1));doc.setFont('helvetica','normal');doc.setTextColor(34,48,58)},
+  didParseCell:d=>{if(d.section==='body'&&d.column.index>0&&d.cell.raw==='')d.cell.styles.fillColor=[238,240,241]},
+  didDrawPage:()=>{doc.setFontSize(8);doc.setTextColor(93,107,116);doc.text('Op je bureau staat alleen een klok. Telefoon, tablet en laptop liggen achter slot en grendel zolang je werkt.',10,doc.internal.pageSize.getHeight()-8);doc.setTextColor(0)}});
+ const blob=doc.output('blob');
+ if(dl){try{await dl.save({filename:'toetsweekplanning.pdf',data:blob});$('msg').textContent='Je PDF is opgeslagen.'}catch(e){$('msg').textContent=e?.code==='declined'?'Downloaden is geannuleerd.':'Downloaden lukte hier niet. Open de app in een browser op een computer en probeer het opnieuw.'}}
+ else{try{doc.save('toetsweekplanning.pdf');$('msg').textContent='Je PDF wordt gedownload.'}catch(e){$('msg').textContent='Downloaden lukte hier niet.'}}
+});
+
+// ---------- bewaarcode (geen naam, niets online) ----------
+const b64u={enc:u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+ dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))}};
+async function zip(str,inflate){const cs=inflate?new DecompressionStream('deflate-raw'):new CompressionStream('deflate-raw');
+ const st=new Blob([str]).stream().pipeThrough(cs);return new Uint8Array(await new Response(st).arrayBuffer())}
+async function makeCode(){
+ const d={...S,tpl:S.tpl.map(a=>a.join('')),ovr:Object.fromEntries(Object.entries(S.ovr).map(([k,a])=>[k,a.join('')])),stale:0};
+ if(d.plan){const {av,key:_k,...rest}=d.plan;d.plan=rest}
+ return 'TWP1-'+b64u.enc(await zip(JSON.stringify(d)));
+}
+async function readCode(code){
+ code=code.replace(/\s+/g,'');if(!code.startsWith('TWP1-'))throw 0;
+ const d=JSON.parse(new TextDecoder().decode(await zip(b64u.dec(code.slice(5)),true)));
+ const row=x=>String(x).split('').map(Number);
+ if(!Array.isArray(d.tpl)||d.tpl.length!==7)throw 0;
+ d.tpl=d.tpl.map(row);d.ovr=Object.fromEntries(Object.entries(d.ovr||{}).map(([k,a])=>[k,row(a)]));
+ S={...fresh(),...d};
+ if(S.plan){S.plan.key=inKey();const av={};period().days.forEach(x=>av[key(x)]=avail(key(x)).join(''));S.plan.av=av}
+ save();go(S.step||'start');
+}
+const box=$('codebox');
+function openBox(which){box.hidden=false;$('cb-make').hidden=which!=='make';$('cb-open').hidden=which!=='open';$('codemsg').textContent=''}
+$('codemake').addEventListener('click',async()=>{openBox('make');try{$('codeout').value=await makeCode();$('codeout').select()}catch(e){$('codeout').value='';$('codemsg').textContent='Een bewaarcode maken lukt niet in deze browser. Probeer een nieuwere browser.'}});
+$('codeopen').addEventListener('click',()=>{openBox('open');$('codein').value='';$('codein').focus()});
+box.addEventListener('click',e=>{if(e.target.closest('[data-close]'))box.hidden=true});
+$('codecopy').addEventListener('click',async()=>{const t=$('codeout');t.select();try{await navigator.clipboard.writeText(t.value);$('codemsg').textContent='Gekopieerd. Plak de code in een mailtje aan jezelf of in een bestand in je OneDrive.'}catch(e){$('codemsg').textContent='Kopiëren lukte niet automatisch. De code is geselecteerd: kopieer hem met Ctrl+C (of Cmd+C).'}});
+$('codeload').addEventListener('click',async()=>{try{await readCode($('codein').value);box.hidden=true;$('msg').textContent='Je gegevens zijn teruggezet.'}catch(e){$('codemsg').textContent='Deze code klopt niet. Kijk of je de hele code hebt geplakt, vanaf TWP1-.'}});
+
+// ---------- start ----------
+function render(){({start:renderStart,week:renderWeek,vakken:renderVakken,voork:renderVoork,plan:renderPlan})[S.step]?.()}
+function boot(d){
+ let st=d&&d.tpl?d:null;
+ if(!st){try{st=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}}
+ if(st&&Array.isArray(st.tpl)&&st.tpl.length===7)S={...fresh(),...st};
+ if(S.plan&&S.plan.v!==PLANV&&onList().length){S.plan=makePlan();save()}
+ window.claude?.hot?.snapshot?.(()=>S);
+ go(S.step||'start');
+}
+const h=window.claude?.hot;h?.ready?h.ready(boot):boot(h?.data??{});
+}
+</script>
+</body>
+</html>
